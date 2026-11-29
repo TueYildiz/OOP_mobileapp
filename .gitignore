@@ -1,0 +1,10 @@
+node_modules/
+.angular/
+www/
+coverage/
+
+.env
+.env.*
+!.env.example
+node_modules/
+.DS_Store

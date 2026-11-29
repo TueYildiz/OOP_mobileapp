@@ -1,0 +1,124 @@
+@startuml
+!pragma layout smetana
+title Ladin Tickets — Milestone 1
+skinparam classAttributeIconSize 0
+class Money {
+  +cents: number {readOnly}
+  +Money(cents: number)
+  +add(other: Money): Money
+  +subtract(other: Money): Money
+  +scalePercent(percent: number): Money
+}
+class SeatId {
+  +section: string {readOnly}
+  +row: string {readOnly}
+  +number: number {readOnly}
+  +SeatId(section: string, row: string, number: number)
+  {static} +parse(text: string): SeatId
+  +equals(other: SeatId): boolean
+  +toString(): string
+}
+abstract class SeatRecord {
+  +seat: SeatId {readOnly}
+  +performance: string {readOnly}
+  +bookingNumber: string {readOnly}
+  +time: number {readOnly}
+  +note: string {readOnly}
+  +SeatRecord(seat: SeatId, performance: string, bookingNumber: string, time: number, note?: string)
+  {abstract} +applyTo(state: SeatState): SeatState
+}
+class SeatHold {
+  +expiresAt?: number {readOnly}
+  +SeatHold(seat: SeatId, performance: string, bookingNumber: string, time: number, note?: string, expiresAt?: number)
+  +applyTo(state: SeatState): SeatState
+}
+class SeatSale {
+  +applyTo(state: SeatState): SeatState
+}
+class SeatRelease {
+  +applyTo(state: SeatState): SeatState
+}
+class SeatState <<union>>
+note right of SeatState
+  Available
+  Held (bookingNumber, expiresAt?)
+  Sold (bookingNumber)
+end note
+SeatRecord <|-- SeatHold
+SeatRecord <|-- SeatSale
+SeatRecord <|-- SeatRelease
+SeatRecord --> SeatId
+SeatRecord ..> SeatState
+SeatHold ..> SeatUnavailableError
+SeatSale ..> InvalidTransitionError
+SeatSale ..> HoldExpiredError
+SeatRelease ..> InvalidTransitionError
+SeatRelease ..> DomainError
+
+interface PricingContext {
+  +bookedAt: number {readOnly}
+  +performanceAt: number {readOnly}
+  +ticketPrices: readonly Money[]
+}
+interface PricingPolicy {
+  +total(context: PricingContext): Money
+}
+class StandardPricing {
+  +total(context: PricingContext): Money
+}
+class EarlyBirdPricing {
+  +total(context: PricingContext): Money
+}
+class GroupPricing {
+  +total(context: PricingContext): Money
+}
+PricingPolicy <|.. StandardPricing
+PricingPolicy <|.. EarlyBirdPricing
+PricingPolicy <|.. GroupPricing
+PricingPolicy ..> PricingContext
+PricingPolicy ..> Money
+PricingContext --> "0..*" Money
+
+class Error <<built-in>>
+class DomainError {
+  +DomainError(message: string)
+}
+class SeatUnavailableError
+class InvalidTransitionError
+class HoldExpiredError
+Error <|-- DomainError
+DomainError <|-- SeatUnavailableError
+DomainError <|-- InvalidTransitionError
+DomainError <|-- HoldExpiredError
+
+interface "StatusChange<Status>" as StatusChange {
+  +status: Status {readOnly}
+  +time: number {readOnly}
+}
+abstract class "LifecycleDocument<Status>" as LifecycleDocument {
+  +id: string {readOnly}
+  +createdAt: number {readOnly}
+  +records: readonly SeatRecord[]
+  -history: StatusChange<Status>[]
+  -current: StatusChange<Status>
+  +status: Status {readOnly}
+  +statusHistory: readonly StatusChange<Status>[]
+  #LifecycleDocument(id: string, createdAt: number, initialStatus: Status, records: readonly SeatRecord[])
+  {abstract} #allows(next: Status): boolean
+  +transitionTo(next: Status, time: number): void
+}
+class Booking {
+  +Booking(bookingNumber: string, createdAt: number, records?: readonly SeatRecord[])
+  #allows(next: BookingStatus): boolean
+}
+class SeatExchange {
+  +bookingNumber: string {readOnly}
+  +SeatExchange(id: string, bookingNumber: string, createdAt: number, records?: readonly SeatRecord[])
+  #allows(next: ExchangeStatus): boolean
+}
+LifecycleDocument <|-- Booking : Status = BookingStatus
+LifecycleDocument <|-- SeatExchange : Status = ExchangeStatus
+LifecycleDocument --> "0..*" SeatRecord
+LifecycleDocument *-- "1..*" StatusChange : history
+LifecycleDocument ..> InvalidTransitionError
+@enduml

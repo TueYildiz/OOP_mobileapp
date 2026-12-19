@@ -1,8 +1,8 @@
 Scenario: S4 — Event Ticketing
 
-# Ladin Tickets · Milestone 1
+# Ladin Tickets · Milestone 2
 
-OPP Mobile App M1
+OPP Mobile App M2
 
 ## Çalıştırma
 

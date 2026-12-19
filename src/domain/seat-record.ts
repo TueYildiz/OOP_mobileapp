@@ -17,6 +17,7 @@ export type SeatState =
   | { readonly status: 'Sold'; readonly bookingNumber: string };
 
 export abstract class SeatRecord {
+  abstract readonly kind: 'Hold' | 'Sale' | 'Release';
   constructor(
     readonly seat: SeatId,
     readonly performance: string,
@@ -33,6 +34,7 @@ export abstract class SeatRecord {
 }
 
 export class SeatHold extends SeatRecord {
+  readonly kind = 'Hold' as const;
   constructor(
     seat: SeatId,
     performance: string,
@@ -54,6 +56,7 @@ export class SeatHold extends SeatRecord {
 }
 
 export class SeatSale extends SeatRecord {
+  readonly kind = 'Sale' as const;
   override applyTo(state: SeatState): SeatState {
     if (state.status !== 'Held' || state.bookingNumber !== this.bookingNumber) {
       throw new InvalidTransitionError('The sale requires a hold for the same booking');
@@ -66,6 +69,7 @@ export class SeatSale extends SeatRecord {
 }
 
 export class SeatRelease extends SeatRecord {
+  readonly kind = 'Release' as const;
   override applyTo(state: SeatState): SeatState {
     if (state.status === 'Available' || state.bookingNumber !== this.bookingNumber) {
       throw new InvalidTransitionError('The release requires a hold or sale for the same booking');

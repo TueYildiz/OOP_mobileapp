@@ -13,6 +13,7 @@
             "index": "src/index.html",
             "tsConfig": "tsconfig.json",
             "outputPath": "www",
+            "progress": false,
             "polyfills": ["zone.js"],
             "styles": [
               "node_modules/@ionic/angular/css/core.css",
@@ -24,7 +25,7 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
-          "options": { "buildTarget": "app:build" }
+          "options": { "buildTarget": "app:build", "poll": 1000 }
         }
       }
     }
